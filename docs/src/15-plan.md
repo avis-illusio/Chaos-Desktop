@@ -2,7 +2,7 @@
 
 估算口径：单人、业余每周 15 小时。给区间，不给假精度。
 
-当前进度：阶段 0 的 `chaos-path`、`cdc-parser`、`cdc` 三个 crate 已落地并有测试；S1 spike 已证明 slint 能画进 layer-shell（见 D18）；阶段 1 已开工，winit 后端能开窗、连续出帧并干净退出（`chaos-compositor --frames N` 可自检）。
+当前进度：阶段 0 的 `chaos-path`、`cdc-parser`、`cdc` 三个 crate 已落地并有测试；S1 spike 已证明 slint 能画进 layer-shell（见 D18）；阶段 1 已开工，winit 后端能开窗、连续出帧并干净退出（`chaos-compositor --frames N` 可自检）；`Mod+Esc` 在输入层直接判键、不走 IPC。
 
 ## 阶段
 

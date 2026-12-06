@@ -5,6 +5,7 @@
 
 use std::time::Duration;
 
+use smithay::backend::input::{InputEvent, KeyState, KeyboardKeyEvent};
 use smithay::backend::renderer::Color32F;
 use smithay::backend::renderer::gles::GlesRenderer;
 use smithay::backend::renderer::{Frame as _, Renderer};
@@ -19,6 +20,18 @@ struct State {
     backend: winit::WinitGraphicsBackend<GlesRenderer>,
     running: bool,
     frames: u64,
+    /// Super 是否按住。Mod+Esc 是唯一允许绕过 cdc/IPC 的硬退出。
+    mod_held: bool,
+}
+
+fn is_modifier(code: u32) -> bool {
+    // evdev 125 = KEY_LEFTMETA，126 = KEY_RIGHTMETA；xkb keycode = evdev + 8
+    matches!(code, 133 | 134)
+}
+
+fn is_hard_exit(code: u32, mod_held: bool) -> bool {
+    // evdev 1 = KEY_ESC → xkb keycode 9
+    mod_held && code == 9
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -47,6 +60,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         backend,
         running: true,
         frames: 0,
+        mod_held: false,
     };
 
     handle.insert_source(winit_loop, |event, _, state| match event {
@@ -61,6 +75,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 scale_factor,
                 "窗口尺寸变化"
             );
+        }
+        WinitEvent::Input(InputEvent::Keyboard { event }) => {
+            let code = event.key_code().raw();
+            tracing::debug!(code, state = ?event.state(), "按键");
+            if is_modifier(code) {
+                state.mod_held = event.state() == KeyState::Pressed;
+            } else if is_hard_exit(code, state.mod_held) && event.state() == KeyState::Pressed {
+                // 硬退出：在输入层直接判键，不经过命令系统，合成器卡住时也能用。
+                info!("Mod+Esc 硬退出");
+                state.running = false;
+            }
         }
         WinitEvent::Input(_) | WinitEvent::Focus(_) | WinitEvent::Redraw => {}
     })?;
@@ -94,4 +119,23 @@ fn render(state: &mut State) -> Result<(), Box<dyn std::error::Error>> {
         info!(width = size.w, height = size.h, "已提交首帧");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hard_exit_needs_mod() {
+        assert!(is_hard_exit(9, true));
+        assert!(!is_hard_exit(9, false));
+        assert!(!is_hard_exit(10, true));
+    }
+
+    #[test]
+    fn modifiers_are_recognised() {
+        assert!(is_modifier(133));
+        assert!(is_modifier(134));
+        assert!(!is_modifier(9));
+    }
 }

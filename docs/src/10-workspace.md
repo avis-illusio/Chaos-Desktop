@@ -11,6 +11,7 @@ chaos-desktop/
 │  ├─ chaos-path/          # ✅ FilePath/DirPath 解析（零依赖）
 │  ├─ cdc-parser/          # ✅ .cdc 词法 / 缩进树 / AST / 诊断
 │  ├─ cdc/                 # ✅ cdc 可执行文件（执行器 + CLI）
+│  ├─ layer-spike/         # ✅ S1 实验：slint 画进 layer-shell
 │  ├─ chaos-ipc/           # ⬜ 线协议与客户端/服务端
 │  ├─ chaos-config/        # ⬜ 配置值模型、合并、来源追踪、校验、快照
 │  ├─ chaos-layout/        # ⬜ 白板装箱与几何（LayoutEngine trait）

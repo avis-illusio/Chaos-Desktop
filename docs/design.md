@@ -75,6 +75,7 @@
   - [D14 装饰：默认无标题栏，单应用可切 CSD / SSD](#d14-装饰默认无标题栏单应用可切-csd--ssd)
   - [D15 默认不持久化，`@persist` 身份才写回](#d15-默认不持久化persist-身份才写回)
   - [D16 测试形态：嵌套窗口优先，TTY 只做验证](#d16-测试形态嵌套窗口优先tty-只做验证)
+  - [D18 S1 结论：slint 软件渲染可以直接画进 layer-shell](#d18-s1-结论slint-软件渲染可以直接画进-layer-shell)
 - [实施计划](#实施计划)
   - [阶段](#阶段)
   - [里程碑](#里程碑)
@@ -153,6 +154,7 @@ chaos-desktop/
 │  ├─ chaos-path/          # ✅ FilePath/DirPath 解析（零依赖）
 │  ├─ cdc-parser/          # ✅ .cdc 词法 / 缩进树 / AST / 诊断
 │  ├─ cdc/                 # ✅ cdc 可执行文件（执行器 + CLI）
+│  ├─ layer-spike/         # ✅ S1 实验：slint 画进 layer-shell
 │  ├─ chaos-ipc/           # ⬜ 线协议与客户端/服务端
 │  ├─ chaos-config/        # ⬜ 配置值模型、合并、来源追踪、校验、快照
 │  ├─ chaos-layout/        # ⬜ 白板装箱与几何（LayoutEngine trait）
@@ -732,6 +734,21 @@ cdc 改的是会话状态，重启回落到配置文件。只有 `@persist` 作�
 - **跨进程预览**：需要 `ext-image-copy-capture`（或旧版 `wlr-screencopy`）由客户端主动拉画面；这类工具（Noctalia 的桌面窗口就是）只能看、不能保命，不放进核心路径，阶段 6 之后再考虑。
 
 理由：预览客户端寄生在同一个合成器上，合成器一崩它一起没；嵌套后端才是真正的崩溃域隔离。代价：嵌套模式下输入要经过外层合成器转发，测不到 libinput/DRM 路径，所以 DRM 验证不能省。
+
+### D18 S1 结论：slint 软件渲染可以直接画进 layer-shell
+
+2026-11-07 实测（KWin / `zwlr_layer_shell_v1` v5 / 1969×48 贴底整宽）：
+
+|指标|实测|
+|--|--|
+|静态（画完首帧后空转 5s）|CPU ≈ **1.1%**（含启动），低于 3% 目标|
+|动画（每帧重绘整面）|**164 fps**（vsync），单帧 CPU ≈ 4.1ms|
+|渲染正确性|像素取样确认：#181825 背景、#89b4fa 方块、#f9e2af 指示条、文字抗锯齿都在|
+|输入|`wl_pointer` 事件转发到 slint 的 `TouchArea`，点击计数生效|
+
+结论：**D8 的路线成立**，Dock 不需要退化成纯 SCTK 自绘。代码在 `crates/layer-spike`，可当回归基线。
+
+代价：整面重绘在 164Hz 下吃 68% 单核，正式实现必须做 damage 跟踪（只提交脏矩形），否则常驻 Dock 会白烧 CPU。
 
 ## 实施计划
 

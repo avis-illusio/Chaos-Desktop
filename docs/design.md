@@ -158,7 +158,7 @@ chaos-desktop/
 │  ├─ chaos-ipc/           # ⬜ 线协议与客户端/服务端
 │  ├─ chaos-config/        # ⬜ 配置值模型、合并、来源追踪、校验、快照
 │  ├─ chaos-layout/        # ⬜ 白板装箱与几何（LayoutEngine trait）
-│  ├─ chaos-compositor/    # ⬜ Smithay 合成器（内含配置服务）
+│  ├─ chaos-compositor/    # ✅ Smithay 合成器；winit 后端骨架已可开窗出帧
 │  ├─ chaos-shell/         # ⬜ Dock / 启动器 / PZ 按钮（slint）
 │  └─ chaos-settings/      # ⬜ 设置应用（同一二进制兼 in-shell 模式）
 └─ docs/
@@ -754,7 +754,7 @@ cdc 改的是会话状态，重启回落到配置文件。只有 `@persist` 作�
 
 估算口径：单人、业余每周 15 小时。给区间，不给假精度。
 
-当前进度：阶段 0 的 `chaos-path`、`cdc-parser`、`cdc` 三个 crate 已落地并有测试；解析器与执行器按 `12-cdc` 的语法工作。
+当前进度：阶段 0 的 `chaos-path`、`cdc-parser`、`cdc` 三个 crate 已落地并有测试；S1 spike 已证明 slint 能画进 layer-shell（见 D18）；阶段 1 已开工，winit 后端能开窗、连续出帧并干净退出（`chaos-compositor --frames N` 可自检）。
 
 ### 阶段
 
